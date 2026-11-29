@@ -64,7 +64,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         {!isSupabaseConfigured && (
@@ -72,7 +72,7 @@ export default function DashboardLayout({
             Mode Pengembangan Offline: Kredensial Supabase belum dikonfigurasi di <code>.env.local</code>. Menampilkan data lokal.
           </div>
         )}
-        <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:p-6 lg:p-8">
           {children}
         </main>
       </div>
