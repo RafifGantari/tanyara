@@ -2,6 +2,8 @@ import logging
 import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
+from fastapi import HTTPException, status
+from backend.app.core.config import settings
 from backend.app.schemas.chatbot import ChatbotCreate, ChatbotUpdate, ChatbotResponse, ChatbotPublicResponse
 from backend.app.db.supabase import get_supabase_client
 
@@ -94,6 +96,8 @@ class ChatbotService:
                     )
             except Exception as e:
                 logger.warning(f"Error fetching chatbot {chatbot_id} from Supabase: {e}")
+            if not (settings.DEBUG and chatbot_id == "cb-demo-001"):
+                return None
 
         for cb in _DEV_CHATBOTS:
             if cb["id"] == chatbot_id:
@@ -143,6 +147,7 @@ class ChatbotService:
                     )
             except Exception as e:
                 logger.warning(f"Error fetching public chatbot {slug} from Supabase: {e}")
+            return None
 
         for cb in _DEV_CHATBOTS:
             if cb["slug"] == slug and cb["is_active"]:
@@ -158,14 +163,38 @@ class ChatbotService:
                 )
         return None
 
+    def _resolve_unique_slug(self, client, base_slug: str) -> str:
+        """
+        Ensures chatbot slug is globally unique by appending a short numeric
+        or random suffix when base_slug is already taken.
+        """
+        if client:
+            res = client.table("chatbots").select("slug").like("slug", f"{base_slug}%").execute()
+            existing = {row["slug"] for row in (res.data or []) if row.get("slug")}
+        else:
+            existing = {cb["slug"] for cb in _DEV_CHATBOTS if cb.get("slug")}
+
+        if base_slug not in existing:
+            return base_slug
+
+        for idx in range(2, 50):
+            candidate = f"{base_slug}-{idx}"
+            if candidate not in existing:
+                return candidate
+
+        return f"{base_slug}-{uuid.uuid4().hex[:6]}"
+
     async def create_chatbot(self, data: ChatbotCreate, organization_id: str) -> ChatbotResponse:
         """Create a new chatbot isolated within the user's organization."""
         now = datetime.now(timezone.utc)
+        client = get_supabase_client()
+        slug = self._resolve_unique_slug(client, data.slug)
+
         record = {
             "id": str(uuid.uuid4()),
             "organization_id": organization_id,
             "name": data.name,
-            "slug": data.slug,
+            "slug": slug,
             "description": data.description,
             "welcome_message": data.welcome_message,
             "system_prompt": data.system_prompt,
@@ -174,18 +203,41 @@ class ChatbotService:
             "updated_at": now.isoformat()
         }
 
-        client = get_supabase_client()
         if client:
-            try:
-                res = client.table("chatbots").insert(record).execute()
-                if res.data and len(res.data) > 0:
-                    return ChatbotResponse(
-                        document_count=0,
-                        conversation_count=0,
-                        **res.data[0]
+            last_error: Optional[Exception] = None
+            for attempt in range(3):
+                try:
+                    res = client.table("chatbots").insert(record).execute()
+                    if res.data and len(res.data) > 0:
+                        return ChatbotResponse(
+                            document_count=0,
+                            conversation_count=0,
+                            **res.data[0]
+                        )
+                    raise HTTPException(
+                        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                        detail="Gagal menyimpan chatbot ke database."
                     )
-            except Exception as e:
-                logger.warning(f"Failed to insert chatbot into Supabase: {e}")
+                except HTTPException:
+                    raise
+                except Exception as e:
+                    err_msg = str(e)
+                    last_error = e
+                    if "23505" in err_msg or "duplicate" in err_msg.lower() or "unique" in err_msg.lower():
+                        record["slug"] = f"{data.slug}-{uuid.uuid4().hex[:6]}"
+                        logger.info(f"Slug collision on insert (attempt {attempt + 1}), retrying with {record['slug']}")
+                        continue
+                    logger.error(f"Failed to insert chatbot into Supabase: {err_msg}")
+                    raise HTTPException(
+                        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                        detail="Gagal menyimpan chatbot ke database."
+                    )
+
+            logger.error(f"Failed to insert chatbot after slug retries: {last_error}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Gagal menyimpan chatbot ke database."
+            )
 
         new_cb = {
             **record,
@@ -210,6 +262,8 @@ class ChatbotService:
                     return await self.get_chatbot_by_id(chatbot_id)
             except Exception as e:
                 logger.warning(f"Failed to update chatbot in Supabase: {e}")
+            if not (settings.DEBUG and chatbot_id == "cb-demo-001"):
+                return None
 
         for cb in _DEV_CHATBOTS:
             if cb["id"] == chatbot_id and cb["organization_id"] == organization_id:

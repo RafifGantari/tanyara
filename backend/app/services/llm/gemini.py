@@ -61,72 +61,92 @@ class GeminiProvider(LLMProvider):
         import google.generativeai as genai
         from google.api_core.exceptions import GoogleAPIError, ResourceExhausted
 
-        model_id = self.model_name
-        if not model_id.startswith("models/"):
-            model_id = f"models/{model_id}"
+        candidate_models: List[str] = []
+        for m in [
+            self.model_name,
+            "gemini-3.5-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-3.5-flash",
+        ]:
+            if m and m not in candidate_models:
+                candidate_models.append(m)
 
-        try:
-            model = genai.GenerativeModel(
-                model_name=model_id,
-                system_instruction=system_instruction,
-            )
+        # Build Gemini history once
+        gemini_history = []
+        last_message_content = ""
+        for idx, msg in enumerate(messages):
+            if idx == len(messages) - 1 and msg.role == "user":
+                last_message_content = msg.content
+            else:
+                gemini_role = "model" if msg.role == "assistant" else "user"
+                gemini_history.append({"role": gemini_role, "parts": [msg.content]})
 
-            # Build Gemini history
-            gemini_history = []
-            last_message_content = ""
+        generation_config = genai.types.GenerationConfig(
+            temperature=temperature,
+            max_output_tokens=max_tokens,
+        )
 
-            for idx, msg in enumerate(messages):
-                if idx == len(messages) - 1 and msg.role == "user":
-                    last_message_content = msg.content
-                else:
-                    gemini_role = "model" if msg.role == "assistant" else "user"
-                    gemini_history.append({"role": gemini_role, "parts": [msg.content]})
+        per_model_timeout = min(self.timeout_seconds, 12.0)
+        last_error: Optional[Exception] = None
 
-            chat = model.start_chat(history=gemini_history)
-            generation_config = genai.types.GenerationConfig(
-                temperature=temperature,
-                max_output_tokens=max_tokens,
-            )
+        for idx, raw_model in enumerate(candidate_models):
+            model_id = raw_model if raw_model.startswith("models/") else f"models/{raw_model}"
+            # Give the final fallback candidate the full remaining timeout
+            attempt_timeout = self.timeout_seconds if idx == len(candidate_models) - 1 else per_model_timeout
 
-            # Enforce async timeout
-            response = await asyncio.wait_for(
-                chat.send_message_async(
-                    last_message_content,
-                    generation_config=generation_config
-                ),
-                timeout=self.timeout_seconds
-            )
+            try:
+                model = genai.GenerativeModel(
+                    model_name=model_id,
+                    system_instruction=system_instruction,
+                )
+                chat = model.start_chat(history=gemini_history)
 
-            prompt_tokens = 0
-            completion_tokens = 0
-            total_tokens = 0
+                response = await asyncio.wait_for(
+                    chat.send_message_async(
+                        last_message_content,
+                        generation_config=generation_config
+                    ),
+                    timeout=attempt_timeout
+                )
 
-            # Extract token usage if returned by SDK
-            if hasattr(response, "usage_metadata") and response.usage_metadata:
-                prompt_tokens = getattr(response.usage_metadata, "prompt_token_count", 0) or 0
-                completion_tokens = getattr(response.usage_metadata, "candidates_token_count", 0) or 0
-                total_tokens = getattr(response.usage_metadata, "total_token_count", 0) or 0
+                prompt_tokens = 0
+                completion_tokens = 0
+                total_tokens = 0
 
-            return LLMResponse(
-                content=response.text,
-                model=self.model_name,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                total_tokens=total_tokens,
-            )
+                if hasattr(response, "usage_metadata") and response.usage_metadata:
+                    prompt_tokens = getattr(response.usage_metadata, "prompt_token_count", 0) or 0
+                    completion_tokens = getattr(response.usage_metadata, "candidates_token_count", 0) or 0
+                    total_tokens = getattr(response.usage_metadata, "total_token_count", 0) or 0
 
-        except asyncio.TimeoutError:
-            logger.error("Gemini API call timed out.")
-            raise TimeoutError("Layanan AI membutuhkan waktu terlalu lama untuk merespons.")
-        except ResourceExhausted:
-            logger.error("Gemini API quota or rate limit exceeded.")
-            raise RuntimeError("Batas kuota panggilan Gemini API telah tercapai. Silakan coba kembali beberapa saat lagi.")
-        except GoogleAPIError as e:
-            logger.error(f"Google Gemini API error: {type(e).__name__}")
-            raise RuntimeError("Terjadi kesalahan saat berkomunikasi dengan penyedia model AI.")
-        except Exception as e:
-            logger.error(f"Unexpected error in GeminiProvider: {type(e).__name__}")
-            raise RuntimeError("Gagal memproses jawaban dari model AI.")
+                return LLMResponse(
+                    content=response.text,
+                    model=raw_model,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
+                )
+
+            except asyncio.TimeoutError as e:
+                logger.warning(f"Gemini model {model_id} timed out after {attempt_timeout}s, trying fallback...")
+                last_error = TimeoutError("Layanan AI membutuhkan waktu terlalu lama untuk merespons.")
+                continue
+            except ResourceExhausted as e:
+                logger.warning(f"Gemini model {model_id} quota/rate limited: {e}")
+                last_error = RuntimeError("Batas kuota panggilan Gemini API telah tercapai. Silakan coba kembali beberapa saat lagi.")
+                continue
+            except GoogleAPIError as e:
+                logger.warning(f"Google Gemini API error on {model_id}: {type(e).__name__}: {e}")
+                last_error = RuntimeError("Terjadi kesalahan saat berkomunikasi dengan penyedia model AI.")
+                continue
+            except Exception as e:
+                logger.warning(f"Unexpected error in GeminiProvider on {model_id}: {type(e).__name__}: {e}")
+                last_error = RuntimeError("Gagal memproses jawaban dari model AI.")
+                continue
+
+        if last_error:
+            logger.error(f"All Gemini chat models failed. Last error: {last_error}")
+            raise last_error
+        raise RuntimeError("Gagal memproses jawaban dari model AI.")
 
     async def generate_embeddings(
         self,
