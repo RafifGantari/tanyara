@@ -215,25 +215,25 @@ export default function ChatbotDetailPage({
   return (
     <div className="space-y-6">
       {/* Top Navigation & Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <Link href="/dashboard" className="inline-flex items-center text-xs text-slate-500 hover:text-slate-800 mb-2">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 xl:flex-row xl:items-center">
+        <div className="min-w-0">
+          <Link href="/dashboard" className="mb-2 inline-flex min-h-11 items-center text-xs text-slate-500 hover:text-slate-800 sm:min-h-0">
             <ArrowLeft className="w-3.5 h-3.5 mr-1" />
             Kembali ke Daftar Chatbot
           </Link>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">{chatbot.name}</h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="min-w-0 text-2xl font-extrabold tracking-tight text-slate-900 [overflow-wrap:anywhere]">{chatbot.name}</h1>
             <Badge variant={chatbot.is_active ? "success" : "neutral"}>
               {chatbot.is_active ? "Aktif" : "Nonaktif"}
             </Badge>
           </div>
-          <p className="text-xs text-slate-500 font-mono mt-1">
+          <p className="mt-1 font-mono text-xs text-slate-500 [overflow-wrap:anywhere]">
             Tautan Publik: <span className="text-primary-600 font-semibold">{getPublicChatPath()}</span>
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleCopyLink}>
+        <div className="flex flex-wrap items-center gap-2 xl:shrink-0">
+          <Button variant="outline" size="sm" className="min-h-11 sm:min-h-0" onClick={handleCopyLink}>
             {copied ? (
               <>
                 <Check className="w-4 h-4 text-success-ink mr-1.5" />
@@ -247,55 +247,60 @@ export default function ChatbotDetailPage({
             )}
           </Button>
 
-          <Link href={getPublicChatPath()} target="_blank">
-            <Button variant="primary" size="sm">
-              <ExternalLink className="w-4 h-4 mr-1.5" />
-              Buka Halaman Chat Tamu
-            </Button>
+          <Link
+            href={getPublicChatPath()}
+            target="_blank"
+            className="primary-action inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium shadow-sm sm:min-h-0"
+          >
+            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Buka Halaman Chat Tamu
           </Link>
         </div>
       </div>
 
       {/* Tabs */}
       <div className="border-b border-slate-200">
-        <nav className="flex space-x-8">
+        <nav aria-label="Tampilan chatbot" className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:gap-x-6">
           <button
             onClick={() => setActiveTab("documents")}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+            aria-pressed={activeTab === "documents"}
+            className={`min-h-11 border-b-2 px-1 py-2 text-xs font-medium transition-colors sm:text-sm ${
               activeTab === "documents"
                 ? "border-primary-600 text-primary-600 font-semibold"
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
             }`}
           >
-            Dokumen Pengetahuan ({documents.length})
+            Dokumen<span className="hidden sm:inline"> Pengetahuan</span> ({documents.length})
           </button>
           <button
             onClick={() => setActiveTab("test")}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+            aria-pressed={activeTab === "test"}
+            className={`min-h-11 border-b-2 px-1 py-2 text-xs font-medium transition-colors sm:text-sm ${
               activeTab === "test"
                 ? "border-primary-600 text-primary-600 font-semibold"
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
             }`}
           >
-            Uji Coba Asisten (Playground)
+            Uji Coba<span className="hidden sm:inline"> Asisten (Playground)</span>
           </button>
           <button
             onClick={() => setActiveTab("stats")}
-            className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+            aria-pressed={activeTab === "stats"}
+            className={`min-h-11 border-b-2 px-1 py-2 text-xs font-medium transition-colors sm:text-sm ${
               activeTab === "stats"
                 ? "border-primary-600 text-primary-600 font-semibold"
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
             }`}
           >
-            Statistik & Penggunaan
+            Statistik<span className="hidden sm:inline"> &amp; Penggunaan</span>
           </button>
         </nav>
       </div>
 
       {/* Tab 1: Documents */}
       {activeTab === "documents" && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-4">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <div className="min-w-0 space-y-4 xl:col-span-2">
             <h2 className="text-base font-bold text-slate-900">Dokumen Basis Pengetahuan</h2>
             {documents.length === 0 ? (
               <Card className="text-center p-8">
@@ -309,14 +314,14 @@ export default function ChatbotDetailPage({
               <div className="space-y-3">
                 {documents.map((doc) => (
                   <Card key={doc.id}>
-                    <CardContent className="p-4 flex items-center justify-between gap-4">
+                    <CardContent className="flex flex-wrap items-center justify-between gap-2 p-3 sm:gap-4 sm:p-4">
                       <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div className="w-10 h-10 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center font-bold text-xs uppercase shrink-0 mt-0.5">
                           {doc.name.split(".").pop() || "DOC"}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-slate-900 truncate">{doc.name}</p>
-                          <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
                             <span>{formatBytes(doc.file_size_bytes || 0)}</span>
                             <span>•</span>
                             <span>{doc.chunk_count} Bagian teks</span>
@@ -339,7 +344,7 @@ export default function ChatbotDetailPage({
                         <button
                           onClick={() => handleDeleteDocument(doc.id, doc.name)}
                           disabled={deletingDocId === doc.id}
-                          className="p-1.5 text-slate-400 hover:text-danger-ink hover:bg-danger-soft rounded-md transition-colors disabled:opacity-50"
+                          className="inline-flex size-11 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50 sm:size-8"
                           title="Hapus Dokumen"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -426,10 +431,10 @@ export default function ChatbotDetailPage({
 
       {/* Tab 2: Playground Test Chat */}
       {activeTab === "test" && (
-        <Card className="max-w-2xl mx-auto flex flex-col h-[520px]">
-          <CardHeader className="py-3 px-5 border-b border-slate-100 flex flex-row items-center justify-between">
+        <Card className="mx-auto flex h-[min(520px,70dvh)] min-h-80 max-w-2xl flex-col">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100 px-4 py-3 sm:px-5">
             <div className="flex items-center gap-2">
-              <Bot className="w-4 h-4 text-primary-600" />
+              <Bot className="h-4 w-4 shrink-0 text-primary-600" />
               <CardTitle className="text-sm font-bold">Simulator Tanya Jawab Asisten</CardTitle>
             </div>
             <span className="text-xs text-slate-400 font-mono">Mode Playground</span>
@@ -447,7 +452,7 @@ export default function ChatbotDetailPage({
                   </div>
                 )}
                 <div
-                  className={`p-3 rounded-xl text-sm max-w-[80%] ${
+                  className={`max-w-[80%] rounded-xl p-3 text-sm [overflow-wrap:anywhere] ${
                     msg.role === "user"
                       ? "bg-primary-600 text-primary-foreground rounded-tr-none"
                       : "bg-white border border-slate-200 text-slate-800 rounded-tl-none shadow-sm"

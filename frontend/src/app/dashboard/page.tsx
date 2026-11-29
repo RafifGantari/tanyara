@@ -52,7 +52,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* Top Banner / Welcome */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
@@ -63,66 +63,67 @@ export default function DashboardPage() {
             Kelola asisten virtual dan pantau dokumen pengetahuan bisnis Anda.
           </p>
         </div>
-        <Link href="/dashboard/chatbots/new">
-          <Button variant="primary">
-            <Plus className="w-4 h-4 mr-1.5" />
-            Buat Chatbot Baru
-          </Button>
+        <Link
+          href="/dashboard/chatbots/new"
+          className="primary-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-lg px-4 py-2 text-sm font-medium shadow-sm sm:self-auto"
+        >
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Buat Chatbot Baru
         </Link>
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <Card>
-          <CardContent className="p-5 flex items-center justify-between">
+          <CardContent className="flex items-center justify-between gap-2 p-3 sm:p-5">
             <div>
               <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Chatbot</p>
               <p className="text-2xl font-bold text-slate-900 mt-1">{chatbots.length}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 sm:size-10">
               <Bot className="w-5 h-5" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-5 flex items-center justify-between">
+          <CardContent className="flex items-center justify-between gap-2 p-3 sm:p-5">
             <div>
               <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Dokumen Terindeks</p>
               <p className="text-2xl font-bold text-slate-900 mt-1">
                 {chatbots.reduce((acc, curr) => acc + (curr.document_count || 0), 0)}
               </p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-success-soft text-success-ink flex items-center justify-center">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success-ink sm:size-10">
               <FileText className="w-5 h-5" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-5 flex items-center justify-between">
+          <CardContent className="flex items-center justify-between gap-2 p-3 sm:p-5">
             <div>
               <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Percakapan</p>
               <p className="text-2xl font-bold text-slate-900 mt-1">
                 {chatbots.reduce((acc, curr) => acc + (curr.conversation_count || 0), 0)}
               </p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-purple-50 text-purple-600 sm:size-10">
               <MessageSquare className="w-5 h-5" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-5 flex items-center justify-between">
+          <CardContent className="flex items-center justify-between gap-2 p-3 sm:p-5">
             <div>
               <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Status Backend</p>
               <p className="text-sm font-semibold text-success-ink mt-1 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+                <span className="size-2 shrink-0 rounded-full bg-success animate-pulse" />
                 API Berjalan
               </p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-success-soft text-success-ink flex items-center justify-center">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success-ink sm:size-10">
               <Activity className="w-5 h-5" />
             </div>
           </CardContent>
@@ -131,7 +132,7 @@ export default function DashboardPage() {
 
       {/* Chatbots List */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="text-lg font-bold text-slate-900">Daftar Chatbot Anda</h2>
           <span className="text-xs text-slate-500">Isolasi Organisasi Aktif</span>
         </div>
@@ -141,7 +142,7 @@ export default function DashboardPage() {
             <p className="text-sm">Memuat daftar chatbot...</p>
           </div>
         ) : chatbots.length === 0 ? (
-          <Card className="text-center p-12">
+          <Card className="p-6 text-center sm:p-12">
             <Bot className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <h3 className="text-base font-semibold text-slate-900">Belum ada chatbot</h3>
             <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
@@ -157,23 +158,23 @@ export default function DashboardPage() {
             </div>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {chatbots.map((bot) => (
               <Card key={bot.id} className="flex flex-col justify-between hover:border-slate-300 transition-colors">
-                <CardHeader className="pb-4">
+                <CardHeader className="px-4 pb-4 sm:px-6">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-sm">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-sm font-bold text-primary-700">
                         <Bot className="w-5 h-5" />
                       </div>
-                      <div>
+                      <div className="min-w-0 [overflow-wrap:anywhere]">
                         <CardTitle className="text-base leading-snug">{bot.name}</CardTitle>
-                        <span className="text-xs text-primary-600 font-mono">
+                        <span className="block text-xs text-primary-600 font-mono">
                           /chat/{bot.organization_slug || "toko"}/{bot.slug}
                         </span>
                       </div>
                     </div>
-                    <Badge variant={bot.is_active ? "success" : "neutral"}>
+                    <Badge className="shrink-0" variant={bot.is_active ? "success" : "neutral"}>
                       {bot.is_active ? "Aktif" : "Nonaktif"}
                     </Badge>
                   </div>
@@ -184,7 +185,7 @@ export default function DashboardPage() {
                   )}
                 </CardHeader>
 
-                <CardContent className="py-2">
+                <CardContent className="px-4 py-2 sm:px-6">
                   <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                     <div>
                       <span className="text-slate-400 block">Dokumen:</span>
@@ -197,10 +198,10 @@ export default function DashboardPage() {
                   </div>
                 </CardContent>
 
-                <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-4 py-2 sm:px-6">
                   <button
                     onClick={() => handleCopyLink(bot.slug, bot.organization_slug || undefined)}
-                    className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-primary-600 font-medium py-1 px-2 rounded hover:bg-white transition-colors"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-white hover:text-primary-600"
                     title="Salin Tautan Publik"
                   >
                     {copiedSlug === bot.slug ? (
@@ -220,16 +221,18 @@ export default function DashboardPage() {
                     <Link
                       href={`/chat/${bot.organization_slug || "toko"}/${bot.slug}`}
                       target="_blank"
-                      className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-slate-900 py-1 px-2 rounded hover:bg-white"
+                      className="inline-flex size-11 items-center justify-center rounded text-slate-600 hover:bg-white hover:text-slate-900"
                       title="Buka Halaman Chat Publik"
+                      aria-label="Buka halaman chat publik"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                     </Link>
-                    <Link href={`/dashboard/chatbots/${bot.id}`}>
-                      <Button variant="outline" size="sm">
-                        Kelola
-                        <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                      </Button>
+                    <Link
+                      href={`/dashboard/chatbots/${bot.id}`}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      Kelola
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </div>
                 </div>
